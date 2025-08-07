@@ -13,19 +13,14 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Car, User, Hash, ArrowRight, CreditCard, LoaderCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createCheckoutSession } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 
-type PaymentPageProps = {
-  params: {
-    plate: string;
-  };
-};
-
-export default function PaymentPage({ params }: PaymentPageProps) {
-  const licensePlate = decodeURIComponent(params.plate);
+export default function PaymentPage() {
+  const params = useParams();
+  const licensePlate = decodeURIComponent(params.plate as string);
   const tollAmount = 100; // Simulated toll amount
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
