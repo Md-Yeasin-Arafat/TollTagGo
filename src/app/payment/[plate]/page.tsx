@@ -17,6 +17,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createCheckoutSession } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
+import { loadStripe } from '@stripe/stripe-js';
 
 export default function PaymentPage() {
   const params = useParams();
@@ -53,8 +54,7 @@ export default function PaymentPage() {
       setIsLoading(false);
     } else {
       // Redirect to Stripe Checkout
-      const {Stripe} = await import('@stripe/stripe-js');
-      const stripe = await Stripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+      const stripe = await loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
       if(stripe) {
         await stripe.redirectToCheckout({ sessionId: result.sessionId });
       } else {
