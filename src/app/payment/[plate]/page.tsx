@@ -58,7 +58,18 @@ export default function PaymentPage({ params }: PaymentPageProps) {
       setIsLoading(false);
     } else {
       // Redirect to Stripe Checkout
-      router.push(`https://checkout.stripe.com/pay/${result.sessionId}`);
+      const {Stripe} = await import('@stripe/stripe-js');
+      const stripe = await Stripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+      if(stripe) {
+        await stripe.redirectToCheckout({ sessionId: result.sessionId });
+      } else {
+        setIsLoading(false);
+        toast({
+        title: "Payment Error",
+        description: "Stripe could not be initialized.",
+        variant: "destructive",
+      });
+      }
     }
   };
 
