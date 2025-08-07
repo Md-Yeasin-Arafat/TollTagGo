@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    serverActions: {
+      allowedOrigins: ['checkout.stripe.com'],
+    },
+  },
 };
 
 export default nextConfig;

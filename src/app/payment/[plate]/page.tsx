@@ -1,7 +1,6 @@
 
 'use client';
 
-import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -15,7 +14,9 @@ import { Separator } from "@/components/ui/separator";
 import { Car, User, Hash, ArrowRight, CreditCard, LoaderCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createCheckoutSession } from "@/app/actions";
+import { useToast } from "@/hooks/use-toast";
 
 type PaymentPageProps = {
   params: {
@@ -26,16 +27,35 @@ type PaymentPageProps = {
 export default function PaymentPage({ params }: PaymentPageProps) {
   const licensePlate = decodeURIComponent(params.plate);
   const tollAmount = 100; // Simulated toll amount
-  const { user, loading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!authLoading && !user) {
       router.push('/login');
     }
-  }, [user, loading, router]);
+  }, [user, authLoading, router]);
 
-  if (loading || !user) {
+  const handlePayment = async () => {
+    setIsLoading(true);
+    const result = await createCheckoutSession(licensePlate, tollAmount);
+    if (result.error || !result.sessionId) {
+      toast({
+        title: "Payment Error",
+        description: result.error || "Could not initiate payment.",
+        variant: "destructive",
+      });
+      setIsLoading(false);
+    } else {
+      // Redirect to Stripe Checkout
+      router.push(`https://checkout.stripe.com/pay/${result.sessionId}`);
+    }
+  };
+
+
+  if (authLoading || !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <LoaderCircle className="animate-spin h-12 w-12" />
@@ -83,11 +103,10 @@ export default function PaymentPage({ params }: PaymentPageProps) {
           </div>
         </CardContent>
         <CardFooter>
-          <Button asChild className="w-full" size="lg">
-            <Link href={`/confirmation?plate=${encodeURIComponent(licensePlate)}&amount=${tollAmount}`}>
-              Pay Toll Now
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
+          <Button onClick={handlePayment} className="w-full" size="lg" disabled={isLoading}>
+            {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+            Pay Toll Now
+            <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </CardFooter>
       </Card>
