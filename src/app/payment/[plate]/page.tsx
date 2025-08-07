@@ -13,15 +13,19 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Car, User, Hash, ArrowRight, CreditCard, LoaderCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useRouter, useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, use } from "react";
 import { createCheckoutSession } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { loadStripe } from '@stripe/stripe-js';
 
-export default function PaymentPage() {
-  const params = useParams();
-  const licensePlate = decodeURIComponent(params.plate as string);
+type PaymentPageProps = {
+    params: Promise<{ plate: string }>;
+};
+
+export default function PaymentPage({ params }: PaymentPageProps) {
+  const { plate } = use(params);
+  const licensePlate = decodeURIComponent(plate);
   const tollAmount = 100; // Simulated toll amount
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -45,6 +49,7 @@ export default function PaymentPage() {
     }
     setIsLoading(true);
     const result = await createCheckoutSession(user.uid, licensePlate, tollAmount);
+
     if (result.error || !result.sessionId) {
       toast({
         title: "Payment Error",
@@ -60,10 +65,10 @@ export default function PaymentPage() {
       } else {
         setIsLoading(false);
         toast({
-        title: "Payment Error",
-        description: "Stripe could not be initialized.",
-        variant: "destructive",
-      });
+            title: "Payment Error",
+            description: "Stripe could not be initialized.",
+            variant: "destructive",
+        });
       }
     }
   };
