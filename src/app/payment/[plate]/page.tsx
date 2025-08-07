@@ -1,3 +1,6 @@
+
+'use client';
+
 import Link from "next/link";
 import {
   Card,
@@ -9,7 +12,10 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Car, User, Hash, ArrowRight, CreditCard } from "lucide-react";
+import { Car, User, Hash, ArrowRight, CreditCard, LoaderCircle } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 type PaymentPageProps = {
   params: {
@@ -20,6 +26,23 @@ type PaymentPageProps = {
 export default function PaymentPage({ params }: PaymentPageProps) {
   const licensePlate = decodeURIComponent(params.plate);
   const tollAmount = 100; // Simulated toll amount
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [user, loading, router]);
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center">
+        <LoaderCircle className="animate-spin h-12 w-12" />
+        <p className="mt-4">Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 sm:p-8">
@@ -45,7 +68,7 @@ export default function PaymentPage({ params }: PaymentPageProps) {
             </div>
             <div className="flex items-center gap-4">
               <User className="h-5 w-5 text-muted-foreground" />
-              <span>Owner: Jane Doe (Simulated)</span>
+              <span>Owner: {user.email}</span>
             </div>
             <div className="flex items-center gap-4">
               <Hash className="h-5 w-5 text-muted-foreground" />
