@@ -1,9 +1,8 @@
 'use server';
 
 import { recognizeLicensePlate } from '@/ai/flows/recognize-license-plate';
-import { auth } from '@/lib/firebase';
 import { db } from '@/lib/firebase';
-import { addDoc, collection, doc, updateDoc, getDocs, query, where, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { stripe } from '@/lib/stripe';
 import { headers } from 'next/headers';
 
@@ -26,15 +25,14 @@ export async function getLicensePlate(photoDataUri: string): Promise<{ licensePl
   }
 }
 
-export async function createCheckoutSession(licensePlate: string, amount: number): Promise<{ sessionId?: string; error?: string; paymentId?: string }> {
-    const user = auth.currentUser;
-    if (!user) {
+export async function createCheckoutSession(userId: string, licensePlate: string, amount: number): Promise<{ sessionId?: string; error?: string; paymentId?: string }> {
+    if (!userId) {
         return { error: "You must be logged in to make a payment." };
     }
 
     try {
         const paymentRef = await addDoc(collection(db, 'payments'), {
-            userId: user.uid,
+            userId: userId,
             licensePlate,
             amount,
             status: 'pending',
@@ -79,7 +77,9 @@ export async function createCheckoutSession(licensePlate: string, amount: number
 
 export async function verifyPayment(sessionId: string): Promise<{ success: boolean; error?: string, licensePlate?: string, amount?: number }> {
     try {
-        const session = await stripe.checkout.sessions.retrieve(sessionId);
+        const session = await stripe.checkout.sessions.retrieve(sessionId, {
+            expand: ['line_items']
+        });
 
         if (session.payment_status === 'paid') {
             const paymentId = session.metadata?.paymentId;
@@ -89,7 +89,11 @@ export async function verifyPayment(sessionId: string): Promise<{ success: boole
                     status: 'completed',
                     updatedAt: serverTimestamp(),
                 });
-                 return { success: true, licensePlate: session.line_items?.data[0].description, amount: session.amount_total ? session.amount_total / 100 : undefined };
+                
+                const productName = session.line_items?.data[0].description;
+                const licensePlate = productName?.replace('Toll for ', '');
+                
+                 return { success: true, licensePlate: licensePlate, amount: session.amount_total ? session.amount_total / 100 : undefined };
             }
         }
         return { success: false, error: 'Payment not successful.' };

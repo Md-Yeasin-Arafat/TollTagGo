@@ -39,8 +39,16 @@ export default function PaymentPage({ params }: PaymentPageProps) {
   }, [user, authLoading, router]);
 
   const handlePayment = async () => {
+    if (!user) {
+      toast({
+        title: "Authentication Error",
+        description: "You must be logged in to make a payment.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsLoading(true);
-    const result = await createCheckoutSession(licensePlate, tollAmount);
+    const result = await createCheckoutSession(user.uid, licensePlate, tollAmount);
     if (result.error || !result.sessionId) {
       toast({
         title: "Payment Error",
